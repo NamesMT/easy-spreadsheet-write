@@ -11,18 +11,10 @@ export function defineJsonSheet<ContentType extends ESWDefaultContentType = ESWD
 export const getRowPathValue = <ContentType = ESWDefaultContentType>(row: ContentType, path: string): any => objectGet(row, path) ?? ''
 
 export function getJsonSheetRow<ContentType extends ESWContentType = ESWDefaultContentType>(row: ContentType, columns: ESWColumn<ContentType>[]): Record<string, any> {
-  const jsonSheetRow: Record<string, any> = {}
-  columns.forEach((col) => {
-    const colValue = extractColumnValue(col)
-    const colLabel = extractColumnLabel(col)
-    if (typeof colValue === 'function') {
-      jsonSheetRow[colLabel] = colValue(row)
-    }
-    else {
-      jsonSheetRow[colLabel] = getRowPathValue(row, colValue)
-    }
-  })
-  return jsonSheetRow
+  return Object.fromEntries(columns.map((column) => {
+    const value = extractColumnValue(column)
+    return [extractColumnLabel(column), typeof value === 'function' ? value(row) : getRowPathValue(row, value)]
+  }))
 }
 
 export function applyColumnFormat(worksheet: WorkSheet, columnIds: string[], columnFormats: Array<string | null>): void {
@@ -55,7 +47,9 @@ export function applyColumnFormat(worksheet: WorkSheet, columnIds: string[], col
 }
 
 export function getWorksheetColumnIds(worksheet: WorkSheet): string[] {
-  const columnRange = utils.decode_range(worksheet['!ref'] ?? '')
+  if (!worksheet['!ref'])
+    return []
+  const columnRange = utils.decode_range(worksheet['!ref'])
 
   // Column letters present in the workbook, e.g. A, B, C
   const columnIds: string[] = []
@@ -84,48 +78,32 @@ export function getValueCellLength(object: unknown): number {
 }
 
 export function getWorksheetColumnWidths(worksheet: WorkSheet, extraLength: number = 1): NonNullable<ColInfo['width']>[] {
-  const columnLetters: string[] = getWorksheetColumnIds(worksheet)
+  if (!worksheet['!ref'])
+    return []
 
-  return columnLetters.map((column) => {
-    // Cells that belong to this column
-    const columnCells: string[] = Object.keys(worksheet).filter((cell) => {
-      return cell.replace(/\d/g, '') === column
-    })
-
-    const maxWidthCell = columnCells.reduce((maxWidth, cellId) => {
-      const cell = worksheet[cellId]
-
-      const cellContentLength: number = getValueCellLength(cell.v)
-
-      if (!cell.z) {
-        return Math.max(maxWidth, cellContentLength)
-      }
-
-      const cellFormatLength: number = cell.z.length
-
-      const largestWidth: number = Math.max(cellContentLength, cellFormatLength)
-
-      return Math.max(maxWidth, largestWidth)
-    }, 0)
-
-    return maxWidthCell + extraLength
-  })
+  const { s, e } = utils.decode_range(worksheet['!ref'])
+  const widths = Array.from({ length: e.c - s.c + 1 }, () => 0)
+  for (const key of Object.keys(worksheet)) {
+    if (!/^[A-Z]+\d+$/.test(key))
+      continue
+    const { c, r } = utils.decode_cell(key)
+    if (c < s.c || c > e.c || r < s.r || r > e.r)
+      continue
+    const cell = worksheet[key]
+    const formatLength = typeof cell.z === 'string' ? cell.z.length : 0
+    widths[c - s.c] = Math.max(widths[c - s.c], getValueCellLength(cell.v), formatLength)
+  }
+  return widths.map(width => width + extraLength)
 }
 
 export function jsonSheetToWorkSheet<ContentType extends ESWContentType = ESWDefaultContentType>(jsonSheet: ESWJsonSheet<ContentType>, options: Pick<ESWOptions, 'cellPadding' | 'RTL'>): WorkSheet {
-  let jsonSheetRows: ReturnType<typeof getJsonSheetRow>[]
-
-  if (jsonSheet.content.length > 0) {
-    jsonSheetRows = jsonSheet.content.map((row) => {
-      return getJsonSheetRow(row, jsonSheet.columns)
-    })
-  }
-  else {
-    // If there's no content, show only column labels
-    jsonSheetRows = jsonSheet.columns.map(col => ({ [extractColumnLabel(col)]: '' }))
-  }
-
-  const worksheet = utils.json_to_sheet(jsonSheetRows)
+  // Positional keys keep duplicate and numeric labels in their declared slots.
+  const labels = jsonSheet.columns.map(extractColumnLabel)
+  const values = jsonSheet.columns.map(extractColumnValue)
+  const rows = jsonSheet.content.map(row => values.map(value =>
+    typeof value === 'function' ? value(row) : getRowPathValue(row, value),
+  ))
+  const worksheet = utils.json_to_sheet([labels, ...rows], { skipHeader: true })
   const worksheetColumnIds = getWorksheetColumnIds(worksheet)
 
   const worksheetColumnFormats = jsonSheet.columns.map(col => extractColumnFormat(col) ?? null)

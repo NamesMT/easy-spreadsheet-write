@@ -120,6 +120,8 @@ You can check the [![TypeDoc][TypeDoc-src]][TypeDoc-href], or simply just hover 
 
 ## Notes
 
+Workbook exports keep columns in declaration order, even when labels repeat or look like integers. Empty sheets with declared columns contain only a header row. The standalone `getJsonSheetRow` helper returns an object, so repeated labels there keep only their last value.
+
 ### Sheets type inference constraining / limitation
 
 If you use multiple sheets, or you want to constraint the type of the sheet, follow this example:
