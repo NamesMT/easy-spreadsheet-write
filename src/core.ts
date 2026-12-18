@@ -41,6 +41,16 @@ O['type'] extends 'buffer'
 export function writeFile(workbook: WorkBook, options?: Pick<ESWOptions, 'fileName' | keyof WritingOptions>): void {
   const resolvedOptions = resolveOptions(options)
 
+  // SheetJS ESM has no filesystem by default. Avoid changing its global
+  // filesystem adapter or bundling a Node import into browser builds.
+  // eslint-disable-next-line node/prefer-global/process
+  const fs = 'document' in globalThis ? undefined : globalThis.process?.getBuiltinModule?.('fs')
+  if (fs) {
+    const data = sWrite(workbook, { ...resolvedOptions, type: 'buffer' })
+    fs.writeFileSync(resolvedOptions.fileName, data)
+    return
+  }
+
   return sWriteFile(workbook, resolvedOptions.fileName, resolvedOptions)
 }
 
@@ -54,10 +64,8 @@ function resolveOptions(options?: ESWOptions) {
     compression: options?.compression ?? true,
   } satisfies ESWOptions
 
-  const extIndex = rO.fileName.lastIndexOf('.')
-
-  // If no existing extension found
-  if (extIndex === -1)
+  const start = Math.max(rO.fileName.lastIndexOf('/'), rO.fileName.lastIndexOf('\\')) + 1
+  if (rO.fileName.lastIndexOf('.') <= start)
     rO.fileName += `.${rO.bookType}`
 
   return rO

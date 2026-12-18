@@ -54,6 +54,8 @@ pnpm install easy-spreadsheet-write
 
 ### Import and use
 
+`writeFile` saves synchronously on Node.js 22.14+ and triggers a download in the browser. If the last path component has no extension, it appends the selected workbook format. Use `write` to get the bytes without saving a file.
+
 Basic usage:
 ```ts
 import { constructWorkbook, writeFile } from 'easy-spreadsheet-write'
@@ -75,12 +77,13 @@ writeFile(
 A more detailed sample:
 ```ts
 // ESM
-import { constructWorkbook, ESWOptions, write, writeFile } from 'easy-spreadsheet-write'
+import type { ESWOptions } from 'easy-spreadsheet-write'
+import { browserDownloadFile, constructWorkbook, write, writeFile } from 'easy-spreadsheet-write'
 
 const options = {
   fileName: 'MyODS', // extension will be added automatically if not provided
   cellPadding: 3, // In formats that support styling, this is the padding between the cell contents and the cell border.
-  RTL: undefined, // Display the columns from right-to-left (defaults `false`)
+  RTL: false, // Display the columns from right-to-left (defaults `false`)
 
   // ...sheetjsOptions, // Write options of sheetjs: https://docs.sheetjs.com/docs/api/write-options
   bookType: 'ods', // Defaults to 'xlsx'
@@ -106,10 +109,10 @@ const workbook = constructWorkbook(
 )
 
 // Similar to SheetJS's writeFile, this will write the file to disk / trigger a browser download
-writeFile(data, options)
+writeFile(workbook, options)
 
 // There is a `browserDownloadFile` helper in case you need to defer the download:
-const ssData = write(data, options)
+const ssData = write(workbook, options)
 // You'll have to construct a File object and provide the fileName with extension.
 browserDownloadFile(new File([ssData], 'fileName.ext'))
 ```
