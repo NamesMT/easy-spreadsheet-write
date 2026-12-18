@@ -75,6 +75,7 @@
     "eslint": "^9.39.5",
     "lint-staged": "^16.4.0",
     "obuild": "^0.4.45",
+    "semver": "^7.8.6",
     "simple-git-hooks": "^2.14.0",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
