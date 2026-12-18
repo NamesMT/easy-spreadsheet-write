@@ -57,7 +57,7 @@
     "prerelease": "pnpm run check",
     "release": "pnpm dlx changelogen@latest --release --push --publish",
     "prepare": "simple-git-hooks",
-    "prepublishOnly": "pnpm run build"
+    "prepack": "pnpm run build 1>&2"
   },
   "peerDependencies": {
     "@e965/xlsx": "^0.20.3"
