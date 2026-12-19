@@ -1,4 +1,4 @@
-import { constructWorkbook, getJsonSheetRow, getWorksheetColumnWidths, write } from '#src/index.js'
+import { applyColumnFormat, constructWorkbook, getJsonSheetRow, getWorksheetColumnWidths, write } from '#src/index.js'
 import { read, utils } from '@e965/xlsx'
 import { expect, it } from 'vitest'
 
@@ -43,4 +43,14 @@ it('sizes sparse columns relative to the first column across Z and AA', () => {
 it('keeps special labels as own properties on row objects', () => {
   const row = getJsonSheetRow({ value: 4 }, [['__proto__', 'value']])
   expect(Object.entries(row)).toEqual([['__proto__', 4]])
+})
+
+it('refreshes cached display text when formatting sparse columns', () => {
+  const sheet = utils.aoa_to_sheet([['Rate', 'Other'], [0.5, 2]])
+  sheet['!ref'] = 'A1:B10000'
+  sheet.A2.w = '0.5'
+  applyColumnFormat(sheet, ['A'], ['0%'])
+  expect(utils.sheet_to_csv(sheet, { blankrows: false }).trim()).toBe('Rate,Other\n50%,2')
+  expect(sheet.A1.z).toBeUndefined()
+  expect(sheet.A9999).toBeUndefined()
 })

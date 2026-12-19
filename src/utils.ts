@@ -18,30 +18,37 @@ export function getJsonSheetRow<ContentType extends ESWContentType = ESWDefaultC
 }
 
 export function applyColumnFormat(worksheet: WorkSheet, columnIds: string[], columnFormats: Array<string | null>): void {
-  for (let i = 0; i < columnIds.length; i += 1) {
-    const columnFormat = columnFormats[i]
+  if (!worksheet['!ref'])
+    return
 
-    // Skip column if it doesn't have a format
-    if (!columnFormat) {
+  const formats = new Map<number, string>()
+  columnIds.forEach((id, index) => {
+    const format = columnFormats[index]
+    if (format)
+      formats.set(utils.decode_col(id), format)
+  })
+  if (!formats.size)
+    return
+
+  // Visit populated cells only. A sparse sheet can span a million rows.
+  const { s, e } = utils.decode_range(worksheet['!ref'])
+  for (const ref of Object.keys(worksheet)) {
+    if (!/^[A-Z]+\d+$/.test(ref))
       continue
+    const { r, c } = utils.decode_cell(ref)
+    if (r <= s.r || r > e.r || c < s.c || c > e.c)
+      continue
+    const format = formats.get(c)
+    const cell = worksheet[ref]
+    if (!format || !cell)
+      continue
+    if (format === 'hyperlink') {
+      cell.l = { Target: cell.v }
     }
-
-    const column = utils.decode_col(columnIds[i])
-    const range = utils.decode_range(worksheet['!ref'] ?? '')
-
-    // Note: Range.s.r + 1 skips the header row
-    for (let row = range.s.r + 1; row <= range.e.r; ++row) {
-      const ref = utils.encode_cell({ r: row, c: column })
-
-      if (worksheet[ref]) {
-        switch (columnFormat) {
-          case 'hyperlink':
-            worksheet[ref].l = { Target: worksheet[ref].v }
-            break
-          default:
-            worksheet[ref].z = columnFormat
-        }
-      }
+    else {
+      cell.z = format
+      // SheetJS uses cached text in CSV exports until it is invalidated.
+      delete cell.w
     }
   }
 }
