@@ -54,3 +54,29 @@ it('refreshes cached display text when formatting sparse columns', () => {
   expect(sheet.A1.z).toBeUndefined()
   expect(sheet.A9999).toBeUndefined()
 })
+
+it('fits the displayed text of dates and formatted numbers', () => {
+  const book = constructWorkbook([{
+    content: [{ date: new Date(2026, 0, 2), total: 12345678 }, { date: new Date(2026, 8, 30), total: 1234567.25 }],
+    columns: [
+      ['D', 'date'],
+      { label: 'T', value: 'total', format: '$#,##0.00' },
+      { label: 'L', value: 'date', format: 'dddd, mmmm d, yyyy' },
+      { label: 'O', value: row => -row.total, format: '0.## "kg"' },
+      { label: 'Bad', value: 'total', format: 'QQQ' },
+    ],
+  }], { cellPadding: 0 })
+  // Excel shows the default date in the reader's locale, up to 10 characters.
+  expect(book.Sheets['Sheet 1']['!cols']?.map(col => col.width)).toEqual([
+    '01/02/2026'.length,
+    '$12,345,678.00'.length,
+    'Wednesday, September 30, 2026'.length,
+    '-12345678.12 kg'.length,
+    '1234567.25'.length,
+  ])
+})
+
+it('keeps widths within the 255 characters Excel allows', () => {
+  const book = constructWorkbook([{ content: [{ a: 'x'.repeat(400) }], columns: [['A', 'a']] }])
+  expect(book.Sheets['Sheet 1']['!cols']).toEqual([{ width: 255 }])
+})

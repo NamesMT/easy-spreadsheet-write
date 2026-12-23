@@ -1,5 +1,5 @@
 import type { ColInfo, ESWColumn, ESWContentType, ESWDefaultContentType, ESWJsonSheet, ESWOptions, WorkSheet } from './types'
-import { utils } from '@e965/xlsx'
+import { SSF, utils } from '@e965/xlsx'
 import { objectGet } from '@namesmt/utils'
 
 export { browserDownloadFile } from '@namesmt/utils'
@@ -85,12 +85,40 @@ export function getValueCellLength(object: unknown): number {
   return 0
 }
 
+/**
+ * Upper bound for the displayed length of numbers from `min` to `max` in one format.
+ * Formatting every cell would double the export time.
+ */
+function getFormattedLength(format: string, min: number, max: number): number {
+  // A fraction covers optional decimals, as in `0.##`.
+  const samples = [min, max, Math.trunc(min) - 0.123456789, Math.trunc(max) + 0.123456789]
+  if (SSF.is_date(format)) {
+    // Month and day names vary in length: use one full week of every month.
+    for (let month = 0; month < 12; month++) {
+      for (let day = 0; day < 7; day++)
+        samples.push(46022.957 + month * 30.5 + day)
+    }
+  }
+  // Readers replace this default date format with their locale's, such as 12/24/2026.
+  let length = format === 'm/d/yy' ? 10 : 0
+  for (const sample of samples) {
+    try {
+      length = Math.max(length, SSF.format(format, sample).length)
+    }
+    catch {
+      // SheetJS also writes formats and dates it cannot display itself.
+    }
+  }
+  return length
+}
+
 export function getWorksheetColumnWidths(worksheet: WorkSheet, extraLength: number = 1): NonNullable<ColInfo['width']>[] {
   if (!worksheet['!ref'])
     return []
 
   const { s, e } = utils.decode_range(worksheet['!ref'])
   const widths = Array.from({ length: e.c - s.c + 1 }, () => 0)
+  const formattedRanges = widths.map(() => new Map<string, { min: number, max: number }>())
   for (const key of Object.keys(worksheet)) {
     if (!/^[A-Z]+\d+$/.test(key))
       continue
@@ -100,8 +128,22 @@ export function getWorksheetColumnWidths(worksheet: WorkSheet, extraLength: numb
     const cell = worksheet[key]
     const formatLength = typeof cell.z === 'string' ? cell.z.length : 0
     widths[c - s.c] = Math.max(widths[c - s.c], getValueCellLength(cell.v), formatLength)
+    if (formatLength && cell.z !== 'General' && Number.isFinite(cell.v)) {
+      const range = formattedRanges[c - s.c].get(cell.z)
+      if (!range)
+        formattedRanges[c - s.c].set(cell.z, { min: cell.v, max: cell.v })
+      else if (cell.v < range.min)
+        range.min = cell.v
+      else if (cell.v > range.max)
+        range.max = cell.v
+    }
   }
-  return widths.map(width => width + extraLength)
+  formattedRanges.forEach((ranges, index) => {
+    for (const [format, { min, max }] of ranges)
+      widths[index] = Math.max(widths[index], getFormattedLength(format, min, max))
+  })
+  // Excel does not allow columns wider than 255 characters.
+  return widths.map(width => Math.min(width + extraLength, 255))
 }
 
 /**
