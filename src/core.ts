@@ -100,7 +100,6 @@ const extensionBookTypes: Record<string, BookType> = {
   prn: 'prn',
   eth: 'eth',
   dbf: 'dbf',
-  numbers: 'numbers',
 }
 
 // eslint-disable-next-line ts/explicit-function-return-type
