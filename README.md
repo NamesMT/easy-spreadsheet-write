@@ -54,7 +54,7 @@ pnpm install easy-spreadsheet-write
 
 ### Import and use
 
-`writeFile` saves synchronously on Node.js 22.14+ and triggers a download in the browser. If the last path component has no extension, it appends the selected workbook format. Use `write` to get the bytes without saving a file.
+`writeFile` saves synchronously on Node.js 22.14+ and triggers a download in the browser. A known extension in `fileName`, such as `.csv` or `.ods`, selects the format unless you set `bookType`; without either you get `xlsx`. If the file name has no extension, the selected format is appended. Use `write` to get the bytes without saving a file.
 
 Basic usage:
 ```ts
