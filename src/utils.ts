@@ -43,7 +43,8 @@ export function applyColumnFormat(worksheet: WorkSheet, columnIds: string[], col
     if (!format || !cell)
       continue
     if (format === 'hyperlink') {
-      cell.l = { Target: cell.v }
+      if (cell.v != null && cell.v !== '')
+        cell.l = { Target: String(cell.v) }
     }
     else {
       cell.z = format

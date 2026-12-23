@@ -43,6 +43,9 @@ export interface ESWColumnObjectFormat<ContentType extends ESWContentType = ESWD
    * "ddd" // (eg. Sat)
    * "dddd" // (eg. Saturday)
    * "h:mm AM/PM" // 1:10 PM
+   *
+   * // Not a number format: links each cell to its own value
+   * "hyperlink"
    * ```
    */
   format?: string
