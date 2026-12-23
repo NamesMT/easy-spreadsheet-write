@@ -77,4 +77,10 @@ export interface ESWOptions extends WritingOptions {
    * Right-to-left (RTL) mode
    */
   RTL?: boolean
+  /**
+   * For `csv` and `txt` only: quote every field and prefix text that starts like a formula (`=`, `+`, `-`, `@`) with `'`, so spreadsheet apps do not run it.
+   *
+   * Use it when untrusted data will be opened in a spreadsheet app. It changes the data, including phone numbers like `+84...`, so it is off by default.
+   */
+  escapeFormulae?: boolean
 }
