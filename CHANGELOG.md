@@ -1,6 +1,40 @@
 # Changelog
 
 
+## v3.1.0
+
+[compare changes](https://github.com/NamesMT/easy-spreadsheet-write/compare/v3.0.6...v3.1.0)
+
+### 🚀 Enhancements
+
+- Add opt-in formula escaping for csv and txt ([8c30e65](https://github.com/NamesMT/easy-spreadsheet-write/commit/8c30e65))
+
+### 🩹 Fixes
+
+- Match npm provenance casing and allow verified publish-only retries ([9099249](https://github.com/NamesMT/easy-spreadsheet-write/commit/9099249))
+- Invalidate cached cell text and format only populated cells ([6fc6718](https://github.com/NamesMT/easy-spreadsheet-write/commit/6fc6718))
+- Write object and bigint values as text instead of live or empty cells ([a1a908e](https://github.com/NamesMT/easy-spreadsheet-write/commit/a1a908e))
+- Link non-string values and skip blank ones in hyperlink columns ([f43c953](https://github.com/NamesMT/easy-spreadsheet-write/commit/f43c953))
+- Size columns for displayed dates and formatted numbers ([5bf92fd](https://github.com/NamesMT/easy-spreadsheet-write/commit/5bf92fd))
+- Accept the shared options object in every function's types ([4b37176](https://github.com/NamesMT/easy-spreadsheet-write/commit/4b37176))
+- Choose the format from the file extension ([37df153](https://github.com/NamesMT/easy-spreadsheet-write/commit/37df153))
+- Keep saving .numbers names as xlsx and survive a throwing toString ([79bed56](https://github.com/NamesMT/easy-spreadsheet-write/commit/79bed56))
+- **deps:** Update @namesmt/utils to 0.5.23 ([d86b002](https://github.com/NamesMT/easy-spreadsheet-write/commit/d86b002))
+
+### 📖 Documentation
+
+- Say which cells escapeFormulae leaves alone ([506a342](https://github.com/NamesMT/easy-spreadsheet-write/commit/506a342))
+
+### 🤖 CI
+
+- Allow time for npm indexing and document manual retries ([9101539](https://github.com/NamesMT/easy-spreadsheet-write/commit/9101539))
+- Run release checks on pull requests and main with read-only permissions ([e3ecf6f](https://github.com/NamesMT/easy-spreadsheet-write/commit/e3ecf6f))
+
+### ❤️ Contributors
+
+- NamesMT ([@NamesMT](https://github.com/NamesMT))
+- Trung Dang ([@NamesMT](https://github.com/NamesMT))
+
 ## v3.0.6
 
 [compare changes](https://github.com/namesmt/easy-spreadsheet-write/compare/v3.0.5...v3.0.6)
