@@ -61,3 +61,10 @@ it('keeps dates, numbers, booleans and empty values unchanged', () => {
   expect([A2.v, B2.v, C2.v, D2.v]).toEqual([46380, 1.5, false, ''])
   expect(E2.v).toBeNull()
 })
+
+it('writes hyperlinks for non-string values and skips blank ones', () => {
+  const rows = [{ url: 'https://example.com' }, { url: 5 }, { url: null }]
+  const sheet = sheetOf(rows, [{ label: 'URL', value: 'url', format: 'hyperlink' }, { label: 'Fn', value: row => row.url, format: 'hyperlink' }])
+  expect([sheet.A2.l.Target, sheet.A3.l.Target, sheet.B3.l.Target]).toEqual(['https://example.com', '5', '5'])
+  expect([sheet.A4?.l, sheet.B4?.l]).toEqual([undefined, undefined])
+})
