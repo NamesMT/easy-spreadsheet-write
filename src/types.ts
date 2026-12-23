@@ -65,6 +65,9 @@ export interface ESWJsonSheet<ContentType extends ESWContentType = ESWDefaultCon
  * The all-in-one options object that can be passed to any function
  */
 export interface ESWOptions extends WritingOptions {
+  /**
+   * File name or path. A known extension, such as `.csv`, selects the format when `bookType` is not set.
+   */
   fileName?: string
   /**
    * When writing, in formats that support styling, this increases the padding between the cell content and the cell border. (a.k.a: extra cell width)

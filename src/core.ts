@@ -1,4 +1,4 @@
-import type { WorkBook } from '@e965/xlsx'
+import type { BookType, WorkBook } from '@e965/xlsx'
 import type { Buffer } from 'node:buffer'
 import type { ESWContentType, ESWDefaultContentType, ESWJsonSheet, ESWOptions } from './types'
 import { write as sWrite, writeFile as sWriteFile, utils } from '@e965/xlsx'
@@ -54,18 +54,43 @@ export function writeFile(workbook: WorkBook, options?: ESWOptions): void {
   return sWriteFile(workbook, resolvedOptions.fileName, resolvedOptions)
 }
 
+const extensionBookTypes: Record<string, BookType> = {
+  xlsx: 'xlsx',
+  xlsm: 'xlsm',
+  xlsb: 'xlsb',
+  xls: 'xls',
+  xla: 'xla',
+  xml: 'xlml',
+  ods: 'ods',
+  fods: 'fods',
+  csv: 'csv',
+  txt: 'txt',
+  htm: 'html',
+  html: 'html',
+  slk: 'sylk',
+  sylk: 'sylk',
+  dif: 'dif',
+  rtf: 'rtf',
+  prn: 'prn',
+  eth: 'eth',
+  dbf: 'dbf',
+  numbers: 'numbers',
+}
+
 // eslint-disable-next-line ts/explicit-function-return-type
 function resolveOptions(options?: ESWOptions) {
+  const fileName = options?.fileName ?? 'output'
+  // In names like `Report v1.2` or `Q1 vs. Q2` the last dot does not start an extension.
+  const extension = /[^/\\]\.([a-z]\w*)$/i.exec(fileName)?.[1]?.toLowerCase()
   const rO = {
     ...options,
-    bookType: options?.bookType ?? 'xlsx',
-    fileName: options?.fileName ?? 'output',
+    bookType: options?.bookType ?? extensionBookTypes[extension ?? ''] ?? 'xlsx',
+    fileName,
     type: options?.type ?? 'buffer',
     compression: options?.compression ?? true,
   } satisfies ESWOptions
 
-  const start = Math.max(rO.fileName.lastIndexOf('/'), rO.fileName.lastIndexOf('\\')) + 1
-  if (rO.fileName.lastIndexOf('.') <= start)
+  if (!extension)
     rO.fileName += `.${rO.bookType}`
 
   return rO
