@@ -125,9 +125,9 @@ You can check the [![TypeDoc][TypeDoc-src]][TypeDoc-href], or simply just hover 
 
 Workbook exports keep columns in declaration order, even when labels repeat or look like integers. Empty sheets with declared columns contain only a header row. The standalone `getJsonSheetRow` helper returns an object, so repeated labels there keep only their last value.
 
-Values of unsupported types are written as text: arrays and plain objects as JSON, others through their `toString()`. A `bigint` becomes a number up to 15 digits, which is what Excel can hold, and text beyond that. To write a formula or another custom cell, return a [SheetJS cell object](https://docs.sheetjs.com/docs/csf/cell) from a column function, and never pass untrusted objects through one.
+Arrays and plain objects are written as JSON, other objects through their `toString()`. A `bigint` becomes a number up to 15 digits, which is what Excel can hold, and text beyond that. To write a formula or another custom cell, return a [SheetJS cell object](https://docs.sheetjs.com/docs/csf/cell) from a column function, and never pass untrusted objects through one.
 
-Text such as `=1+1` stays text in xlsx, but spreadsheet apps run it when they open a CSV file. Set `escapeFormulae: true` when you export untrusted data to `csv` or `txt`. It quotes every field and puts a `'` before text starting with `=`, `+`, `-` or `@`, so it also changes values such as `+84...`.
+Text such as `=1+1` stays text in xlsx, but spreadsheet apps run it when they open a CSV file. Set `escapeFormulae: true` when you export untrusted data to `csv` or `txt`. It quotes every field and puts a `'` before text starting with `=`, `+`, `-` or `@`, so it also changes values such as `+84...`. Formula cells returned by column functions are not escaped.
 
 ### Sheets type inference constraining / limitation
 
