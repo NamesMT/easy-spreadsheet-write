@@ -1,4 +1,4 @@
-import type { BookType, WorkBook } from '@e965/xlsx'
+import type { BookType, CellObject, WorkBook } from '@e965/xlsx'
 import type { Buffer } from 'node:buffer'
 import type { ESWContentType, ESWDefaultContentType, ESWJsonSheet, ESWOptions } from './types'
 import { write as sWrite, writeFile as sWriteFile, utils } from '@e965/xlsx'
@@ -33,7 +33,7 @@ O['type'] extends 'buffer'
     : any {
   const resolvedOptions = resolveOptions(options)
 
-  const data = sWrite(workbook, resolvedOptions)
+  const data = sWrite(prepareWorkbook(workbook, resolvedOptions), resolvedOptions)
 
   return data
 }
@@ -46,12 +46,38 @@ export function writeFile(workbook: WorkBook, options?: ESWOptions): void {
   // eslint-disable-next-line node/prefer-global/process
   const fs = 'document' in globalThis ? undefined : globalThis.process?.getBuiltinModule?.('fs')
   if (fs) {
-    const data = sWrite(workbook, { ...resolvedOptions, type: 'buffer' })
+    const data = sWrite(prepareWorkbook(workbook, resolvedOptions), { ...resolvedOptions, type: 'buffer' })
     fs.writeFileSync(resolvedOptions.fileName, data)
     return
   }
 
-  return sWriteFile(workbook, resolvedOptions.fileName, resolvedOptions)
+  return sWriteFile(prepareWorkbook(workbook, resolvedOptions), resolvedOptions.fileName, resolvedOptions)
+}
+
+// Spreadsheet apps run text such as `=1+1` when they open a plain text file.
+const formulaStart = /^[=+\-@\t\r\n＝＋－＠]/
+
+function prepareWorkbook(workbook: WorkBook, options: ESWOptions): WorkBook {
+  if (!options.escapeFormulae || (options.bookType !== 'csv' && options.bookType !== 'txt'))
+    return workbook
+
+  const escapeCell = (cell: CellObject): CellObject => {
+    if (cell?.t !== 's' || !formulaStart.test(String(cell.v)))
+      return cell
+    // Drop the cached text, which SheetJS would write instead of the value.
+    const { w, ...rest } = cell
+    return { ...rest, v: `'${cell.v}` }
+  }
+  // Copy, so the caller can still write the same workbook to other formats.
+  const Sheets = Object.fromEntries(Object.entries(workbook.Sheets).map(([name, sheet]) => [
+    name,
+    Object.fromEntries(Object.entries(sheet).map(([key, value]) => {
+      if (key === '!data')
+        return [key, (value as CellObject[][]).map(row => row?.map(escapeCell))]
+      return [key, key.startsWith('!') ? value : escapeCell(value)]
+    })),
+  ]))
+  return { ...workbook, Sheets }
 }
 
 const extensionBookTypes: Record<string, BookType> = {
@@ -88,7 +114,9 @@ function resolveOptions(options?: ESWOptions) {
     fileName,
     type: options?.type ?? 'buffer',
     compression: options?.compression ?? true,
-  } satisfies ESWOptions
+    // An unquoted carriage return could start a new row, and so a formula.
+    ...(options?.escapeFormulae && { forceQuotes: true }),
+  } satisfies ESWOptions & { forceQuotes?: boolean }
 
   if (!extension)
     rO.fileName += `.${rO.bookType}`
