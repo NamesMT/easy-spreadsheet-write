@@ -16,6 +16,9 @@ export interface ESWColumnObjectFormat<ContentType extends ESWContentType = ESWD
    * Cell value
    *
    * A path to the value in the row object, or a function that takes the row and returns the value.
+   *
+   * Arrays and other objects are written as text, except that a function may return a [SheetJS cell object](https://docs.sheetjs.com/docs/csf/cell), such as `{ t: 'n', f: 'A2*2' }`.
+   * Do not return untrusted objects from a function: `row => String(row.name)` is safe, `row => row.name` is only safe if `name` cannot be an object.
    */
   // TODO: automatically deeply infer available paths if possible, typed as `string` for now
   value: string | ((row: ContentType) => any)

@@ -103,12 +103,44 @@ export function getWorksheetColumnWidths(worksheet: WorkSheet, extraLength: numb
   return widths.map(width => width + extraLength)
 }
 
+/**
+ * SheetJS uses any object as the cell itself and drops types it does not know.
+ * Convert both to visible values, so row data cannot add formulas or vanish.
+ */
+function toCellValue(value: unknown, allowCellObject: boolean): unknown {
+  if (typeof value === 'bigint') {
+    // Excel keeps 15 significant digits. Longer integers are only exact as text.
+    return value > -1_000_000_000_000_000n && value < 1_000_000_000_000_000n ? Number(value) : value.toString()
+  }
+  if (typeof value !== 'object' || value === null || value instanceof Date)
+    return value
+  if (allowCellObject && !Array.isArray(value) && ('t' in value || 'v' in value || 'f' in value))
+    return value
+
+  // Prefer a type's own text, such as URL, RegExp or Decimal.
+  if (!Array.isArray(value) && typeof value.toString === 'function') {
+    const text = String(value)
+    if (!text.startsWith('[object '))
+      return text
+  }
+  try {
+    const data = value instanceof Map || value instanceof Set ? [...value] : value
+    return JSON.stringify(data, (_key, item) => typeof item === 'bigint' ? item.toString() : item)
+  }
+  catch {
+    // Circular structures have no JSON form.
+    return '[object Object]'
+  }
+}
+
 export function jsonSheetToWorkSheet<ContentType extends ESWContentType = ESWDefaultContentType>(jsonSheet: ESWJsonSheet<ContentType>, options: Pick<ESWOptions, 'cellPadding' | 'RTL'>): WorkSheet {
   // Positional keys keep duplicate and numeric labels in their declared slots.
-  const labels = jsonSheet.columns.map(extractColumnLabel)
+  const labels = jsonSheet.columns.map(column => toCellValue(extractColumnLabel(column), false))
   const values = jsonSheet.columns.map(extractColumnValue)
   const rows = jsonSheet.content.map(row => values.map(value =>
-    typeof value === 'function' ? value(row) : getRowPathValue(row, value),
+    typeof value === 'function'
+      ? toCellValue(value(row), true)
+      : toCellValue(getRowPathValue(row, value), false),
   ))
   const worksheet = utils.json_to_sheet([labels, ...rows], { skipHeader: true })
   const worksheetColumnIds = getWorksheetColumnIds(worksheet)
