@@ -87,7 +87,6 @@ export function getValueCellLength(object: unknown): number {
 
 /**
  * Upper bound for the displayed length of numbers from `min` to `max` in one format.
- * Formatting every cell would double the export time.
  */
 function getFormattedLength(format: string, min: number, max: number): number {
   // A fraction covers optional decimals, as in `0.##`.
@@ -160,18 +159,18 @@ function toCellValue(value: unknown, allowCellObject: boolean): unknown {
   if (allowCellObject && !Array.isArray(value) && ('t' in value || 'v' in value || 'f' in value))
     return value
 
-  // Prefer a type's own text, such as URL, RegExp or Decimal.
-  if (!Array.isArray(value) && typeof value.toString === 'function') {
-    const text = String(value)
-    if (!text.startsWith('[object '))
-      return text
-  }
   try {
+    // Prefer a type's own text, such as URL, RegExp or Decimal.
+    if (!Array.isArray(value) && typeof value.toString === 'function') {
+      const text = String(value)
+      if (!text.startsWith('[object '))
+        return text
+    }
     const data = value instanceof Map || value instanceof Set ? [...value] : value
     return JSON.stringify(data, (_key, item) => typeof item === 'bigint' ? item.toString() : item)
   }
   catch {
-    // Circular structures have no JSON form.
+    // Circular, or its own `toString` or `toJSON` throws.
     return '[object Object]'
   }
 }

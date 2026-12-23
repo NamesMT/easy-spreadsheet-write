@@ -38,6 +38,7 @@ it('takes the format from a known file extension unless bookType is set', () => 
   expect(start({ fileName: 'report.xls' })).toBe('\xD0\xCF\x11\xE0')
   expect(start({ fileName: 'report.csv', bookType: 'xlsx' })).toBe(zip)
   expect(start({ fileName: 'report.dat' })).toBe(zip)
+  expect(start({ fileName: 'report.numbers' })).toBe(zip)
 
   const directory = mkdtempSync(join(tmpdir(), 'sales.'))
   try {

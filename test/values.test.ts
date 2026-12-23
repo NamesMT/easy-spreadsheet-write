@@ -36,6 +36,7 @@ it.each([
   ['a plain object', { a: { b: 1n } }, '{"a":{"b":"1"}}'],
   ['an object without a prototype', Object.assign(Object.create(null), { a: 1 }), '{"a":1}'],
   ['an object with a fake toString', { toString: 'x' }, '{"toString":"x"}'],
+  ['an object with a throwing toString', { toString() { throw new Error('no text') } }, '[object Object]'],
   ['a regular expression', /a/g, '/a/g'],
   ['a URL', new URL('https://example.com/a'), 'https://example.com/a'],
   ['a Set', new Set([1, 2]), '[1,2]'],
