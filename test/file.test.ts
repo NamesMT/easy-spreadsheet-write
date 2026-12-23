@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { constructWorkbook, writeFile } from '#src/index.js'
+import { constructWorkbook, write, writeFile } from '#src/index.js'
 import { read } from '@e965/xlsx'
 import { expect, it } from 'vitest'
 
@@ -21,4 +21,10 @@ it.each([
   finally {
     rmSync(directory, { recursive: true, force: true })
   }
+})
+
+it('accepts one options object without sheet settings in every function', () => {
+  const options = { fileName: 'report', bookType: 'csv' } as const
+  const sheets = [{ content: [{ total: 42 }], columns: [['Total', 'total']] as [string, string][] }]
+  expect(write(constructWorkbook(sheets, options), options).toString()).toBe('\uFEFFTotal\n42')
 })

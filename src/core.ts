@@ -1,10 +1,10 @@
-import type { WorkBook, WritingOptions } from '@e965/xlsx'
+import type { WorkBook } from '@e965/xlsx'
 import type { Buffer } from 'node:buffer'
 import type { ESWContentType, ESWDefaultContentType, ESWJsonSheet, ESWOptions } from './types'
 import { write as sWrite, writeFile as sWriteFile, utils } from '@e965/xlsx'
 import { jsonSheetToWorkSheet } from './utils'
 
-export function constructWorkbook<ContentType extends ESWContentType = ESWDefaultContentType>(jsonSheets: Array<ESWJsonSheet<ContentType>>, options: Omit<ESWOptions, 'fileName' | keyof WritingOptions> = {}): WorkBook {
+export function constructWorkbook<ContentType extends ESWContentType = ESWDefaultContentType>(jsonSheets: Array<ESWJsonSheet<ContentType>>, options: ESWOptions = {}): WorkBook {
   if (jsonSheets.length === 0)
     throw new Error('No sheets provided')
 
@@ -25,7 +25,7 @@ export function constructWorkbook<ContentType extends ESWContentType = ESWDefaul
   return workbook
 }
 
-export function write<O extends WritingOptions>(workbook: WorkBook, options?: O | undefined):
+export function write<O extends ESWOptions>(workbook: WorkBook, options?: O | undefined):
 O['type'] extends 'buffer'
   ? (Uint8Array | Buffer)
   : O['type'] extends 'string' | 'base64' | 'binary'
@@ -38,7 +38,7 @@ O['type'] extends 'buffer'
   return data
 }
 
-export function writeFile(workbook: WorkBook, options?: Pick<ESWOptions, 'fileName' | keyof WritingOptions>): void {
+export function writeFile(workbook: WorkBook, options?: ESWOptions): void {
   const resolvedOptions = resolveOptions(options)
 
   // SheetJS ESM has no filesystem by default. Avoid changing its global
